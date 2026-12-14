@@ -1,5 +1,13 @@
 # @complat/react-svg-file-zoom-pan
 
+[![npm](https://img.shields.io/npm/v/@complat/react-svg-file-zoom-pan)](https://www.npmjs.com/package/@complat/react-svg-file-zoom-pan)
+[![Test](https://github.com/ComPlat/react-svg-file-zoom-pan/actions/workflows/test.yml/badge.svg)](https://github.com/ComPlat/react-svg-file-zoom-pan/actions/workflows/test.yml)
+[![coverage](https://img.shields.io/endpoint?url=https://complat.github.io/react-svg-file-zoom-pan/coverage.json)](https://github.com/ComPlat/react-svg-file-zoom-pan/actions/workflows/pages.yml)
+[![React 17 | 18 | 19](https://img.shields.io/badge/react-17%20%7C%2018%20%7C%2019-61dafb)](#install)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](./LICENSE)
+
+**[Live demo](https://complat.github.io/react-svg-file-zoom-pan/)**
+
 Shows an SVG, given as markup or as a URL, in a panel the user can zoom (wheel,
 pinch) and pan (drag). Double-click returns to the start view.
 
@@ -56,7 +64,13 @@ pnpm install
 pnpm lint && pnpm typecheck && pnpm test
 pnpm smoke:react17   # the built package on React 17
 pnpm build
+pnpm demo            # the demo page (demo/), with hot reload
+pnpm coverage        # tests with a coverage report
 ```
+
+On every push to `master`, the Pages workflow publishes the demo and the
+coverage badge's data to GitHub Pages. It needs Settings → Pages → Source set
+to "GitHub Actions" once.
 
 Releases: publishing a GitHub release publishes to npm. A prerelease goes to
 the `next` tag.

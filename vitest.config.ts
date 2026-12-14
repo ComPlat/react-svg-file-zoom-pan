@@ -4,5 +4,15 @@ import { defineConfig } from 'vitest/config';
 // `pnpm smoke:react17`, in an install of its own: aliasing it in here does
 // not reach react-dom's CommonJS `require('react')`.
 export default defineConfig({
-  test: { environment: 'jsdom', globals: true },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/**/__tests__/**'],
+      reporter: ['text', 'json-summary'],
+    },
+  },
 });

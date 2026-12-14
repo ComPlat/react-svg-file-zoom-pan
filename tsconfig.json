@@ -7,9 +7,19 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "lib": ["ES2021", "DOM", "DOM.Iterable"],
-    "types": ["vitest/globals"],
+    "lib": [
+      "ES2021",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "vitest/globals"
+    ],
     "noEmit": true
   },
-  "include": ["src", "*.config.ts"]
+  "include": [
+    "src",
+    "demo",
+    "*.config.ts"
+  ]
 }

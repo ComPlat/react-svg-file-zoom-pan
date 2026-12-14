@@ -20,6 +20,12 @@ same, so most users only bump the version.
 - The unscoped `react-svg-file-zoom-pan` package (0.1.x) is replaced by this
   one: import `@complat/react-svg-file-zoom-pan`.
 - ESM and CommonJS builds with types, behind an `exports` map.
+- **Deep imports into `dist/` are gone.** 1.x shipped `dist/components/*.js`,
+  and chemotion_ELN's `package_postinstall.sh` rewrites the `d3` import in
+  `dist/components/zoomable.js` and `dist/components/svg_wrapper.js`. Those
+  files do not exist in 2.0 (and the `exports` map blocks deep paths), so a
+  host doing this must drop those two entries in the same upgrade. The
+  rewrite is not needed any more: 2.0 has no d3.
 
 ### Added
 
@@ -37,6 +43,12 @@ same, so most users only bump the version.
   `gradientUnits` and `gradientTransform`.
 - Markup without the SVG namespace is shown.
 - A new `svg`/`svgPath` no longer destroys and redraws the view.
+
+### Project
+
+- A demo page (`pnpm demo`), published with a coverage badge to GitHub Pages
+  by the new Pages workflow (#36, #10).
+- The README opens with badges: npm, tests, coverage, React range, license (#9).
 
 ### Internal
 
