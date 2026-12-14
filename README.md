@@ -1,63 +1,66 @@
-# React Svg File Zoom Pan
+# @complat/react-svg-file-zoom-pan
 
-You can use this package in your react.js for:
+Shows an SVG, given as markup or as a URL, in a panel the user can zoom (wheel,
+pinch) and pan (drag). Double-click returns to the start view.
 
-1. display an external SVG file / SVG string as a react.js component.
+Built on [`react-zoom-pan-pinch`](https://github.com/BetterTyped/react-zoom-pan-pinch).
+The SVG is shown as an `<img>`, so nothing inside it can run in the page.
 
-2. zoom & pan the SVG using D3.js.
+## Install
 
-
-### 1. INSTALL
-
-```
-$ yarn add react-svg-file-zoom-pan
-```
-
-### 2. GETTING STARTED
-
-##### run storybook to see demo
-
-```
-$ yarn install
-$ yarn start
+```sh
+pnpm add @complat/react-svg-file-zoom-pan
 ```
 
-##### usage
+React 17, 18 or 19.
 
-```svgPath```: an URL, which is the link of your external SVG file.
+## Use
 
-```svg```: a string, which is the SVG content
+```jsx
+import SvgFileZoomPan from '@complat/react-svg-file-zoom-pan';
 
-Please input via ```svgPath``` or ```svg```.
+<div style={{ height: 300 }}>
+  <SvgFileZoomPan svg={svgMarkup} resize />
+</div>
 
-```duration```: a number, which is the time of the transition to the original SVG size when double-clicking.
-
-```resize```: a bool, which set wheter you want to set SVG attributes to ```width: '100%', height: '100%'```
-
-
-### 3. TEST
-
-unit tests
-
-```
-$ yarn test
+<SvgFileZoomPan svgPath="/images/reactions/abc.svg" resize />
 ```
 
-end-to-end tests
+The component fills its parent; give the parent a height.
 
+| prop | type | default | |
+|---|---|---|---|
+| `svg` | string | | SVG markup. A string that is not markup is taken as a URL |
+| `svgPath` | string | | URL of an SVG file (a `data:` URI works too) |
+| `resize` | boolean | `false` | fit the SVG into the panel, keeping its aspect ratio |
+| `duration` | number | `300` | ms of the animation back to the start view |
+| `initialTransform` | `{ scale, x, y }` | | the view to open with |
+| `onTransformChange` | `(t) => void` | | the view after the user zooms or pans |
+| `transformChangeDelay` | number | `250` | debounce for `onTransformChange`, ms |
+| `resetButton` | boolean | `false` | show a button that resets the view |
+| `alt`, `className`, `style` | | | passed to the image / the panel |
+
+### Keeping the view
+
+`onTransformChange` reports `{ scale, x, y }`: `scale` is the zoom factor and
+`x`/`y` are offsets as fractions of the panel's width and height, so a stored
+view fits a panel of another size. Pass it back as `initialTransform`.
+
+A new `svg` or `svgPath` keeps the current view. To start over, give the
+component a new React `key`.
+
+## Develop
+
+```sh
+pnpm install
+pnpm lint && pnpm typecheck && pnpm test
+pnpm smoke:react17   # the built package on React 17
+pnpm build
 ```
-$ yarn start
-$ yarn e2e
-```
 
-### 4. LICENSE
+Releases: publishing a GitHub release publishes to npm. A prerelease goes to
+the `next` tag.
 
-[LICENSE](./LICENSE)
+## License
 
-### 5. REFERENCE
-
-http://bl.ocks.org/sgruhier/1d692762f8328a2c9957
-
-http://bl.ocks.org/mbostock/1014829
-
-http://stackoverflow.com/questions/21209549/embed-and-refer-to-an-external-svg-via-d3-and-or-javascript
+[MIT](./LICENSE)

@@ -1,65 +1,68 @@
 {
   "name": "@complat/react-svg-file-zoom-pan",
-  "version": "1.1.5",
-  "description": "React Svg File Zoom Pan Component",
+  "version": "2.0.0",
+  "description": "Show an SVG (markup or URL) as a React component you can zoom and pan",
   "repository": {
     "type": "git",
     "url": "https://github.com/ComPlat/react-svg-file-zoom-pan"
   },
   "license": "MIT",
-  "dependencies": {
-    "babel-plugin-transform-object-rest-spread": "^6.26.0",
-    "d3": "^7.8.5",
-    "regenerator-transform": "^0.13.3"
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
-  "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "compile": "rm -rf dist && NODE_ENV=production babel --ignore tests,stories ./src --out-dir ./dist",
-    "test": "react-scripts test --env=jsdom --testPathIgnorePatterns=src/__tests__/helper/* src/__tests__/e2e/*",
-    "e2e": "nightwatch",
-    "eject": "react-scripts eject",
-    "storybook": "start-storybook -p 3001 -c .storybook",
-    "buildbook": "build-storybook -c .storybook -o .out"
-  },
-  "peerDependencies": {
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2"
-  },
-  "devDependencies": {
-    "@babel/cli": "^7.21.5",
-    "@babel/core": "^7.21.8",
-    "@babel/preset-env": "^7.21.5",
-    "@babel/preset-react": "^7.18.6",
-    "@storybook/react": "7.0.7",
-    "@wojtekmaj/enzyme-adapter-react-17": "^0.8.0",
-    "chromedriver": "^119.0.1",
-    "enzyme": "^3.10.0",
-    "eslint-config-airbnb": "^17.0.0",
-    "eslint-plugin-import": "^2.14.0",
-    "eslint-plugin-jsx-a11y": "^6.1.1",
-    "eslint-plugin-react": "^7.10.0",
-    "nightwatch": "3.4.1",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2",
-    "react-scripts": "5.0.1",
-    "react-select": "^2.0.0"
-  },
-  "main": "dist/app.js",
-  "module": "dist/app.js",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
-  "browserslist": [
-    ">0.2%",
-    "not dead",
-    "not ie <= 11",
-    "not op_mini all"
-  ],
-  "jest": {
-    "transformIgnorePatterns": [
-      "/node_modules/(?!d3|d3-array|internmap|delaunator|robust-predicates)"
-    ]
-  }
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "prepublishOnly": "pnpm build",
+    "smoke:react17": "pnpm build && node scripts/smoke-react17.mjs"
+  },
+  "dependencies": {
+    "react-zoom-pan-pinch": "^4.4.0"
+  },
+  "peerDependencies": {
+    "react": "^17.0.2 || ^18 || ^19",
+    "react-dom": "^17.0.2 || ^18 || ^19"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@11.29.0"
 }
