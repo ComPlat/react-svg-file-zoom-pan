@@ -43,7 +43,7 @@ The component fills its parent; give the parent a height.
 | `resize` | boolean | `false` | fit the SVG into the panel, keeping its aspect ratio |
 | `duration` | number | `300` | ms of the animation back to the start view |
 | `initialTransform` | `{ scale, x, y }` | | the view to open with |
-| `onTransformChange` | `(t) => void` | | the view after the user zooms or pans |
+| `onTransformChange` | `(t) => void` | | the view after the user zooms, pans or resets it |
 | `transformChangeDelay` | number | `250` | debounce for `onTransformChange`, ms |
 | `resetButton` | boolean | `false` | show a button that resets the view |
 | `alt`, `className`, `style` | | | passed to the image / the panel |
@@ -54,8 +54,26 @@ The component fills its parent; give the parent a height.
 `x`/`y` are offsets as fractions of the panel's width and height, so a stored
 view fits a panel of another size. Pass it back as `initialTransform`.
 
+It is called when a gesture ends, and only if the view changed. Opening at
+`initialTransform`, loading the SVG and resizing the panel do not call it. A
+panel that opens with no size (a hidden tab) restores the pan once it gets one.
+
 A new `svg` or `svgPath` keeps the current view. To start over, give the
 component a new React `key`.
+
+### How the SVG is shown
+
+As an `<img>`, so nothing in the SVG can run in the page. That has two
+consequences:
+
+- **Content Security Policy.** Markup, and a file that needed repair or links
+  pictures, is shown as a `data:` URI: a page with an `img-src` directive must
+  allow `data:`. A file that needs neither is shown from its own URL.
+- **Linked resources.** An SVG image loads nothing external. Pictures linked
+  by URL (`<image href="…">`) are fetched and embedded; one the page cannot
+  fetch (another origin without CORS) is left out. Fonts and stylesheets
+  loaded by URL, and `<use>` references into other files, are not loaded:
+  embed them in the SVG.
 
 ## Develop
 

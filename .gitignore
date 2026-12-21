@@ -3,3 +3,5 @@ dist
 coverage
 *.log
 demo-dist
+.env*.local
+.DS_Store

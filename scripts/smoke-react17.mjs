@@ -48,6 +48,16 @@ try {
     process.exit(0);
   `);
   execFileSync('node', ['smoke.cjs'], { cwd: dir, stdio: 'inherit', timeout: 60_000 });
+  // The ES module build, as a bundler that follows `import` loads it. Node's
+  // ESM loader resolves bare specifiers as strictly as webpack 5 does in a
+  // `"type": "module"` package: an import React 17 cannot serve (such as
+  // `react/jsx-runtime`, which it has no `exports` map for) fails here.
+  writeFileSync(join(dir, 'smoke-esm.mjs'), `
+    const mod = await import('@complat/react-svg-file-zoom-pan');
+    if (typeof mod.default !== 'function') throw new Error('no default export in the ESM build');
+    console.log('React 17: the ES module build imports');
+  `);
+  execFileSync('node', ['smoke-esm.mjs'], { cwd: dir, stdio: 'inherit', timeout: 60_000 });
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 }

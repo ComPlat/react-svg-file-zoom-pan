@@ -11,7 +11,17 @@ same, so most users only bump the version.
 - **React 17, 18 or 19** (peer). 1.x required React 17 exactly.
 - **The SVG is shown as an `<img>`**, not inserted into the page. Scripts,
   event handlers and `<foreignObject>` content inside an SVG can no longer
-  run. CSS on the page no longer reaches into the SVG.
+  run. CSS on the page no longer reaches into the SVG. In exchange:
+  - a page whose Content Security Policy has an `img-src` directive must
+    allow `data:` for markup, and for files that need repair or link
+    pictures. A file that needs neither is shown from its own URL. 1.x needed
+    no `img-src` at all.
+  - fonts and stylesheets an SVG loads by URL, and `<use>` references into
+    other files, are not loaded; pictures linked by URL are embedded, if the
+    page can fetch them. In 1.x the page loaded all of these (resolving
+    relative links against the page, not the SVG file).
+- **`onTransformChange` reports the user's changes only**: when a zoom, pan,
+  pinch or reset ends, and only if the view changed.
 - **A URL is fetched with `fetch`**, as 1.x did with `d3.xml`. If it cannot be
   fetched (e.g. CORS), the browser loads it as an image instead of the
   component showing nothing.
@@ -53,5 +63,8 @@ same, so most users only bump the version.
 ### Internal
 
 TypeScript, pnpm, tsup, Vitest, ESLint 9. Tests run on React 18; the built
-package is smoke-tested on React 17 (`pnpm smoke:react17`). Create React App,
-Storybook, Enzyme, Nightwatch and Babel are gone.
+package is smoke-tested on React 17 (`pnpm smoke:react17`), as CommonJS and
+as an ES module. The build uses the classic JSX runtime: React 17 has no
+`exports` map, so webpack 5 and Node cannot resolve `react/jsx-runtime` from
+an ES module. Create React App, Storybook, Enzyme, Nightwatch and Babel are
+gone.

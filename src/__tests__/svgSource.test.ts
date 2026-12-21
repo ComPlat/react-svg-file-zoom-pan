@@ -1,4 +1,6 @@
-import { isSvgMarkup, normalizeSvgMarkup, svgDataUri } from '../svgSource';
+import {
+  isSvgMarkup, linkedImages, normalizeSvgMarkup, svgDataUri,
+} from '../svgSource';
 
 describe('isSvgMarkup', () => {
   it('tells markup from a URL', () => {
@@ -6,6 +8,17 @@ describe('isSvgMarkup', () => {
     expect(isSvgMarkup('<?xml version="1.0"?>\n<svg>')).toBe(true);
     expect(isSvgMarkup('/images/samples/abc.svg')).toBe(false);
     expect(isSvgMarkup('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+  });
+
+  it('takes a URL that contains markup as a URL', () => {
+    expect(isSvgMarkup("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>")).toBe(false);
+    expect(isSvgMarkup('/render?q=<svg width="1">')).toBe(false);
+  });
+
+  it('accepts a prolog before the root element', () => {
+    expect(isSvgMarkup('\uFEFF<?xml version="1.0"?><!-- made by x -->\n'
+      + '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd">\n<svg>')).toBe(true);
+    expect(isSvgMarkup('<!DOCTYPE svg [ <!ENTITY a "b"> ]><svg/>')).toBe(true);
   });
 });
 
@@ -50,5 +63,14 @@ describe('svgDataUri', () => {
     const uri = svgDataUri('<svg><circle r="1"/></svg>');
     expect(uri.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
     expect(decodeURIComponent(uri.split(',')[1])).toContain('xmlns="http://www.w3.org/2000/svg"');
+  });
+});
+
+describe('linkedImages', () => {
+  it('lists pictures linked by URL, not fragments or data: URIs', () => {
+    expect(linkedImages(
+      '<svg><image href="a.png"/><image xlink:href=\'/b.jpg\'/><image href="#c"/>'
+      + '<image href="data:image/png;base64,AA=="/><image href="a.png"/><use href="x.svg#y"/></svg>',
+    )).toEqual(['a.png', '/b.jpg']);
   });
 });

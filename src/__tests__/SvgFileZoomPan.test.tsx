@@ -44,6 +44,19 @@ describe('markup', () => {
     expect((window as { __pwned?: boolean }).__pwned).toBeUndefined();
   });
 
+  it('embeds a picture it links, resolved against the page', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } }),
+    );
+
+    const { container } = render(
+      <SvgFileZoomPan svg={'<svg><image xlink:href="/images/samples/abc.png"/></svg>'} />,
+    );
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+    expect(decoded(image(container).src)).toContain('xlink:href="data:image/png;base64,AQID"');
+  });
+
   it('fits the panel with resize, and keeps its own size without', () => {
     const fitted = render(<SvgFileZoomPan svg={CIRCLE} resize />);
     expect(image(fitted.container).style.objectFit).toBe('contain');
@@ -75,6 +88,42 @@ describe('a URL', () => {
 
     await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
     expect(decoded(image(container).src)).toContain('<circle');
+  });
+
+  it('is shown from its own URL when it needs no repair', async () => {
+    // a page with `img-src 'self'` blocks data: images, not its own files
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>', { status: 200 },
+    ));
+
+    const { container } = render(<SvgFileZoomPan svgPath="/images/samples/a.svg" />);
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+    expect(image(container).getAttribute('src')).toBe('/images/samples/a.svg');
+  });
+
+  it('embeds a picture the file links, resolved against the file', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => (
+      String(input).endsWith('.png')
+        ? new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'content-type': 'image/png' } })
+        : new Response('<svg xmlns="http://www.w3.org/2000/svg"><image href="pic.png"/></svg>', { status: 200 })
+    ));
+
+    const { container } = render(<SvgFileZoomPan svgPath="http://localhost/images/a.svg" />);
+
+    await waitFor(() => expect(image(container).src.startsWith('data:')).toBe(true));
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost/images/pic.png', expect.anything());
+    expect(decoded(image(container).src)).toContain('href="data:image/png;base64,iVBORw=="');
+  });
+
+  it('may be an unencoded data: URI', async () => {
+    const uri = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><circle r='5'/></svg>";
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('no fetch for data: here'));
+
+    const { container } = render(<SvgFileZoomPan svgPath={uri} />);
+
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+    expect(image(container).getAttribute('src')).toBe(uri);
   });
 
   it('is loaded by the browser when it cannot be fetched', async () => {
@@ -127,7 +176,7 @@ describe('the view', () => {
     expect(content(container).style.transform).toContain('scale(3)');
   });
 
-  it('reports changes through onTransformChange, debounced', async () => {
+  it('does not report the view it opens with', async () => {
     vi.useFakeTimers();
     const onTransformChange = vi.fn();
     render(
@@ -139,12 +188,90 @@ describe('the view', () => {
       />,
     );
 
-    await act(async () => { vi.advanceTimersByTime(50); });
-    expect(onTransformChange).not.toHaveBeenCalled();
-    await act(async () => { vi.advanceTimersByTime(100); });
+    await act(async () => { vi.advanceTimersByTime(1000); });
 
+    expect(onTransformChange).not.toHaveBeenCalled();
+  });
+
+  it('reports a zoom once the gesture ends, debounced', async () => {
+    const onTransformChange = vi.fn();
+    const { container } = render(
+      <SvgFileZoomPan svg={CIRCLE} onTransformChange={onTransformChange} transformChangeDelay={10} />,
+    );
+    const wrapper = content(container).parentElement as HTMLElement;
+
+    fireEvent.wheel(wrapper, { deltaY: -100, clientX: 0, clientY: 0 });
+    expect(onTransformChange).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(onTransformChange).toHaveBeenCalledTimes(1));
+    expect(onTransformChange.mock.calls[0][0].scale).toBeGreaterThan(1);
+  });
+
+  it('reports a reset, and nothing when the view did not change', async () => {
+    const onTransformChange = vi.fn();
+    const { container, getByLabelText } = render(
+      <SvgFileZoomPan
+        svg={CIRCLE}
+        resetButton
+        duration={0}
+        initialTransform={{ scale: 4, x: 0, y: 0 }}
+        onTransformChange={onTransformChange}
+        transformChangeDelay={0}
+      />,
+    );
+    await waitFor(() => expect(content(container).style.transform).toContain('scale(4)'));
+
+    fireEvent.click(getByLabelText('Reset zoom'));
+    await waitFor(() => expect(onTransformChange).toHaveBeenCalledWith({ scale: 1, x: 0, y: 0 }));
+
+    fireEvent.click(getByLabelText('Reset zoom'));
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
     expect(onTransformChange).toHaveBeenCalledTimes(1);
-    expect(onTransformChange).toHaveBeenLastCalledWith({ scale: 2, x: 0, y: 0 });
+  });
+
+  it('resets on double-click', async () => {
+    const { container } = render(
+      <SvgFileZoomPan svg={CIRCLE} duration={0} initialTransform={{ scale: 4, x: 0, y: 0 }} />,
+    );
+    await waitFor(() => expect(content(container).style.transform).toContain('scale(4)'));
+
+    fireEvent.doubleClick(content(container));
+
+    await waitFor(() => expect(content(container).style.transform).toContain('scale(1)'));
+  });
+
+  it('waits for the panel to get a size before restoring a pan', async () => {
+    // a hidden tab: the panel has no size until it is shown
+    let size = 0;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => size);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => size);
+    const observers: Array<() => void> = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly cb: () => void) { observers.push(() => this.cb()); }
+      observe() {}
+      disconnect() {}
+    });
+    const onTransformChange = vi.fn();
+
+    const { container } = render(
+      <SvgFileZoomPan
+        svg={CIRCLE}
+        initialTransform={{ scale: 2, x: 0.25, y: 0.5 }}
+        onTransformChange={onTransformChange}
+        transformChangeDelay={0}
+      />,
+    );
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    expect(content(container).style.transform).not.toContain('scale(2)');
+    expect(onTransformChange).not.toHaveBeenCalled();
+
+    size = 200;
+    act(() => { observers.forEach((notify) => notify()); });
+
+    await waitFor(() => expect(content(container).style.transform)
+      .toContain('translate(50px, 100px) scale(2)'));
+    expect(onTransformChange).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('has a reset button when asked', async () => {
