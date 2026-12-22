@@ -54,7 +54,8 @@ The component fills its parent; give the parent a height.
 `x`/`y` are offsets as fractions of the panel's width and height, so a stored
 view fits a panel of another size. Pass it back as `initialTransform`.
 
-It is called when a gesture ends, and only if the view changed. Opening at
+It is called once the view comes to rest after a gesture (inertia and
+animations included), and only if the view changed. Opening at
 `initialTransform`, loading the SVG and resizing the panel do not call it. A
 panel that opens with no size (a hidden tab) restores the pan once it gets one.
 
@@ -69,6 +70,8 @@ consequences:
 - **Content Security Policy.** Markup, and a file that needed repair or links
   pictures, is shown as a `data:` URI: a page with an `img-src` directive must
   allow `data:`. A file that needs neither is shown from its own URL.
+- **Size.** An SVG with only a `viewBox` (no `width`/`height` of its own)
+  fills the panel, with or without `resize`.
 - **Linked resources.** An SVG image loads nothing external. Pictures linked
   by URL (`<image href="…">`) are fetched and embedded; one the page cannot
   fetch (another origin without CORS) is left out. Fonts and stylesheets

@@ -10,7 +10,7 @@ import {
 } from 'react-zoom-pan-pinch';
 
 import {
-  isSvgMarkup, svgMarkupSource, svgMarkupSourceAsync, svgUrlSource,
+  isSvgMarkup, svgMarkupSource, svgMarkupSourceAsync, svgUrlSource, type SvgImage,
 } from './svgSource';
 
 /**
@@ -37,10 +37,11 @@ export interface SvgFileZoomPanProps {
   /** The view to open with, as `onTransformChange` reported it. */
   initialTransform?: ZoomPanTransform;
   /**
-   * Called when the user has zoomed, panned or reset the view: once a gesture
-   * ends, at most every `transformChangeDelay` ms, and only if the view
-   * changed. Opening at `initialTransform`, loading the SVG and resizing the
-   * panel do not call it. A new `svg`/`svgPath` keeps the view; give the
+   * Called when the user has zoomed, panned or reset the view: once the view
+   * comes to rest (inertia and animations included), at the earliest
+   * `transformChangeDelay` ms after the gesture, and only if it changed.
+   * Opening at `initialTransform`, loading the SVG and resizing the panel do
+   * not call it. A new `svg`/`svgPath` keeps the view; give the
    * component a new React `key` to start over.
    */
   onTransformChange?: (transform: ZoomPanTransform) => void;
@@ -55,8 +56,12 @@ export interface SvgFileZoomPanProps {
 
 const FILL: React.CSSProperties = { width: '100%', height: '100%' };
 
-function useImageSource(svg?: string, svgPath?: string): string | null {
-  const [src, setSrc] = useState<string | null>(null);
+// The furthest out the view zooms. 1.x had no limit; at 10 % an SVG is a
+// tenth of its size, and the view cannot be lost to a speck.
+const MIN_SCALE = 0.1;
+
+function useImageSource(svg?: string, svgPath?: string): SvgImage | null {
+  const [src, setSrc] = useState<SvgImage | null>(null);
 
   useEffect(() => {
     const value = svg || svgPath;
@@ -104,6 +109,15 @@ function relative(instance: ReactZoomPanPinchContext): ZoomPanTransform | null {
   };
 }
 
+/** Whether the view is still moving: a gesture, inertia, or an animation. */
+function moving(instance: ReactZoomPanPinchContext): boolean {
+  return instance.isAnimating || !!instance.animation || instance.isPanning
+    || instance.isPinching || instance.isWheelPanning || !!instance.wheelAnimationTimer;
+}
+
+// How often a pending report checks whether the view has come to rest.
+const SETTLE_POLL = 50;
+
 function same(a: ZoomPanTransform | null, b: ZoomPanTransform | null): boolean {
   return !!a && !!b && a.scale === b.scale && a.x === b.x && a.y === b.y;
 }
@@ -145,12 +159,21 @@ export default function SvgFileZoomPan({
   const report = useCallback((instance: ReactZoomPanPinchContext) => {
     if (!callback.current || restoring.current) return;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    // A gesture's end is not the view's: inertia after a fling and the
+    // alignment back into bounds keep moving it, and end without an event.
+    // Read it once nothing moves any more.
+    const settle = () => {
+      if (moving(instance)) {
+        timer.current = setTimeout(settle, SETTLE_POLL);
+        return;
+      }
+      timer.current = null;
       const view = relative(instance);
       if (!view || same(view, reported.current)) return;
       reported.current = view;
       callback.current?.(view);
-    }, transformChangeDelay);
+    };
+    timer.current = setTimeout(settle, transformChangeDelay);
   }, [transformChangeDelay]);
 
   const onGestureEnd = useCallback(
@@ -187,14 +210,20 @@ export default function SvgFileZoomPan({
   const resetView = useCallback(() => {
     const ref = controls.current;
     if (!ref) return;
-    // A reset is the user's: it ends a pending restore too.
+    // A reset is the user's: it ends a pending restore, and replaces a
+    // report a gesture before it scheduled (a double-click's two clicks).
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     restoring.current = false;
     observer.current?.disconnect();
     observer.current = null;
     ref.resetTransform(duration).then(() => report(ref.instance), () => {});
   }, [duration, report]);
 
-  const imageStyle: React.CSSProperties = resize
+  // Without a size of its own (only a viewBox) an SVG image falls back to
+  // 300×150 or to nothing; it fills the panel, as the inline SVG of 1.x did.
+  const fill = resize || (src !== null && !src.sized);
+  const imageStyle: React.CSSProperties = fill
     ? { ...FILL, objectFit: 'contain', display: 'block' }
     : { display: 'block' };
 
@@ -207,6 +236,11 @@ export default function SvgFileZoomPan({
       <TransformWrapper
         ref={controls}
         doubleClick={{ disabled: true }}
+        // as 1.x (d3.zoom): zoom out below the fitted size, pan freely. The
+        // library's defaults (minScale 1, limitToBounds) kept a large SVG
+        // from being zoomed out to be seen whole.
+        minScale={MIN_SCALE}
+        limitToBounds={false}
         onInit={restore}
         onPanningStop={onGestureEnd}
         onZoomStop={onGestureEnd}
@@ -215,10 +249,10 @@ export default function SvgFileZoomPan({
       >
         <TransformComponent
           wrapperStyle={FILL}
-          contentStyle={resize ? FILL : undefined}
+          contentStyle={fill ? FILL : undefined}
         >
           {src ? (
-            <img src={src} alt={alt} draggable={false} style={imageStyle} />
+            <img src={src.src} alt={alt} draggable={false} style={imageStyle} />
           ) : null}
         </TransformComponent>
       </TransformWrapper>

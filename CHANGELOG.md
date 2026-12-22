@@ -20,8 +20,8 @@ same, so most users only bump the version.
     other files, are not loaded; pictures linked by URL are embedded, if the
     page can fetch them. In 1.x the page loaded all of these (resolving
     relative links against the page, not the SVG file).
-- **`onTransformChange` reports the user's changes only**: when a zoom, pan,
-  pinch or reset ends, and only if the view changed.
+- **`onTransformChange` reports the user's changes only**: once the view comes
+  to rest after a zoom, pan, pinch or reset, and only if the view changed.
 - **A URL is fetched with `fetch`**, as 1.x did with `d3.xml`. If it cannot be
   fetched (e.g. CORS), the browser loads it as an image instead of the
   component showing nothing.

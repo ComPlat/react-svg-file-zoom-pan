@@ -1,5 +1,5 @@
 import {
-  isSvgMarkup, linkedImages, normalizeSvgMarkup, svgDataUri,
+  hasIntrinsicSize, isSvgDocument, isSvgMarkup, linkedImages, normalizeSvgMarkup, svgDataUri,
 } from '../svgSource';
 
 describe('isSvgMarkup', () => {
@@ -26,6 +26,11 @@ describe('normalizeSvgMarkup', () => {
   it('adds the SVG namespace an <img> needs', () => {
     expect(normalizeSvgMarkup('<svg width="10"><circle/></svg>'))
       .toBe('<svg xmlns="http://www.w3.org/2000/svg" width="10"><circle/></svg>');
+  });
+
+  it('keeps `$` sequences in the root tag as they are', () => {
+    const out = normalizeSvgMarkup('<svg aria-label="Cost $&amp; $1 $\' $`" viewBox="0 0 1 1"/>');
+    expect(out).toBe('<svg xmlns="http://www.w3.org/2000/svg" aria-label="Cost $&amp; $1 $\' $`" viewBox="0 0 1 1"/>');
   });
 
   it('keeps a namespace that is there', () => {
@@ -72,5 +77,21 @@ describe('linkedImages', () => {
       '<svg><image href="a.png"/><image xlink:href=\'/b.jpg\'/><image href="#c"/>'
       + '<image href="data:image/png;base64,AA=="/><image href="a.png"/><use href="x.svg#y"/></svg>',
     )).toEqual(['a.png', '/b.jpg']);
+  });
+});
+
+describe('isSvgDocument', () => {
+  it('needs the root element to be <svg>', () => {
+    expect(isSvgDocument('<?xml version="1.0"?><svg:svg xmlns:svg="x"/>')).toBe(true);
+    expect(isSvgDocument('<!doctype html><html><svg></svg></html>')).toBe(false);
+  });
+});
+
+describe('hasIntrinsicSize', () => {
+  it('is an absolute width or height on the root', () => {
+    expect(hasIntrinsicSize('<svg width="100" height="50">')).toBe(true);
+    expect(hasIntrinsicSize("<svg width='10mm' viewBox='0 0 1 1'>")).toBe(true);
+    expect(hasIntrinsicSize('<svg viewBox="0 0 800 400">')).toBe(false);
+    expect(hasIntrinsicSize('<svg width="100%" height="100%" viewBox="0 0 8 4">')).toBe(false);
   });
 });

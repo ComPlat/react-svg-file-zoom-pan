@@ -57,6 +57,30 @@ describe('markup', () => {
     expect(decoded(image(container).src)).toContain('xlink:href="data:image/png;base64,AQID"');
   });
 
+  it('fills the panel without resize when it has only a viewBox', () => {
+    const { container } = render(<SvgFileZoomPan svg='<svg viewBox="0 0 800 400"><rect/></svg>' />);
+
+    expect(image(container).style.width).toBe('100%');
+    expect(image(container).style.objectFit).toBe('contain');
+  });
+
+  it('is markup with a prefixed root, or inside a wrapper, as in 1.x', () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const prefixed = render(
+      <SvgFileZoomPan svg="<svg:svg xmlns:svg='http://www.w3.org/2000/svg'><svg:circle r='1'/></svg:svg>" />,
+    );
+    expect(decoded(image(prefixed.container).src)).toContain('<svg:circle');
+    cleanup();
+
+    const wrapped = render(
+      <SvgFileZoomPan svg={'<div><svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg></div>'} />,
+    );
+    const shown = decoded(image(wrapped.container).src);
+    expect(shown.startsWith('<svg')).toBe(true);
+    expect(shown).not.toContain('<div');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('fits the panel with resize, and keeps its own size without', () => {
     const fitted = render(<SvgFileZoomPan svg={CIRCLE} resize />);
     expect(image(fitted.container).style.objectFit).toBe('contain');
@@ -238,6 +262,34 @@ describe('the view', () => {
     fireEvent.doubleClick(content(container));
 
     await waitFor(() => expect(content(container).style.transform).toContain('scale(1)'));
+  });
+
+  it('zooms out below the fitted size, as 1.x did', async () => {
+    const { container } = render(<SvgFileZoomPan svg={CIRCLE} />);
+    const wrapper = content(container).parentElement as HTMLElement;
+
+    fireEvent.wheel(wrapper, { deltaY: 500, clientX: 0, clientY: 0 });
+
+    await waitFor(() => {
+      const scale = Number(/scale\(([\d.]+)\)/.exec(content(container).style.transform)?.[1]);
+      expect(scale).toBeLessThan(1);
+    });
+  });
+
+  it('reports where a double-click reset ends, not a view on the way', async () => {
+    const onTransformChange = vi.fn();
+    const { container } = render(
+      <SvgFileZoomPan svg={CIRCLE} duration={300} onTransformChange={onTransformChange} transformChangeDelay={10} />,
+    );
+    const wrapper = content(container).parentElement as HTMLElement;
+
+    fireEvent.wheel(wrapper, { deltaY: -300, clientX: 0, clientY: 0 });
+    await waitFor(() => expect(content(container).style.transform).not.toContain('scale(1)'));
+    fireEvent.doubleClick(content(container));
+
+    await waitFor(() => expect(onTransformChange).toHaveBeenCalled(), { timeout: 2000 });
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+    for (const [view] of onTransformChange.mock.calls) expect(view).toEqual({ scale: 1, x: 0, y: 0 });
   });
 
   it('waits for the panel to get a size before restoring a pan', async () => {
