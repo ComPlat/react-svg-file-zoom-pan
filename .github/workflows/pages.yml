@@ -4,7 +4,7 @@ name: Pages
 # Settings → Pages → Source: "GitHub Actions" (a one-time admin step).
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -89,7 +89,7 @@ pnpm demo            # the demo page (demo/), with hot reload
 pnpm coverage        # tests with a coverage report
 ```
 
-On every push to `master`, the Pages workflow publishes the demo and the
+On every push to `main`, the Pages workflow publishes the demo and the
 coverage badge's data to GitHub Pages. It needs Settings → Pages → Source set
 to "GitHub Actions" once.
 
