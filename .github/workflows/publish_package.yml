@@ -4,17 +4,25 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 18.19.1
+          node-version: 24
+          cache: pnpm
           registry-url: https://registry.npmjs.org/
-      - run: yarn install
-      - run: yarn compile
-      - run: yarn publish
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # a prerelease (e.g. 2.0.0-rc.1) goes to the `next` tag, so it never
+      # becomes what an unpinned install gets
+      - run: pnpm publish --no-git-checks --access public --tag ${{ github.event.release.prerelease && 'next' || 'latest' }}
         env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <rect width="200" height="200" fill="#ffffff"/>
+  <g stroke="#000000" stroke-width="3" fill="none" stroke-linejoin="round">
+    <polygon points="100,40 152,70 152,130 100,160 48,130 48,70"/>
+    <line x1="100" y1="52" x2="142" y2="76"/>
+    <line x1="142" y1="124" x2="100" y2="148"/>
+    <line x1="58" y1="124" x2="58" y2="76"/>
+  </g>
+  <text x="100" y="190" font-family="sans-serif" font-size="14" text-anchor="middle">benzene (file)</text>
+</svg>
